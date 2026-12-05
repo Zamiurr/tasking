@@ -38,6 +38,9 @@
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
+  <!-- QRCode.js CDN for Instant Device-to-Device Snapshot Transfer -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
   <style>
     /* Tabular numerals prevent layout shift as task counts & payouts update */
     .tabular-nums {
@@ -137,13 +140,22 @@
         <!-- Right Toolbar Controls -->
         <div class="flex items-center flex-wrap gap-2">
 
-          <!-- Cloud Sync Button -->
+          <!-- Privacy-Safe Share App Button -->
+          <button id="shareAppBtn" type="button" title="Copy clean public link safe to share with anyone"
+            class="h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 dark:bg-[#111827] dark:hover:bg-slate-800/90 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] transition cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+            </svg>
+            <span class="hidden sm:inline">Share App</span>
+          </button>
+
+          <!-- Sync & Backup Button -->
           <button id="openSyncModalBtn" type="button"
             class="h-9 px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/25 transition cursor-pointer">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
             </svg>
-            <span>Cloud Sync</span>
+            <span>Sync & Backup</span>
           </button>
 
           <!-- Currency Display Switcher + Editable Rate -->
@@ -217,6 +229,26 @@
        MAIN DASHBOARD CONTENT
   ====================================================================== -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+    <!-- Dismissible Demo Mode Banner (Shown when sample projects are loaded) -->
+    <div id="demoBanner" class="hidden rounded-2xl px-4 py-3 bg-indigo-500/10 border border-indigo-500/25 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm text-indigo-900 dark:text-indigo-200">
+        <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+        <span>You are exploring <strong>Demo Projects</strong>. Add, edit, or clear them anytime to track your own work.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="clearDemoBtn" type="button"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-xs transition cursor-pointer">
+          Clear Demo Data & Start Fresh
+        </button>
+        <button id="dismissDemoBannerBtn" type="button" aria-label="Dismiss banner"
+          class="w-7 h-7 rounded-lg flex items-center justify-center text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/15 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
 
     <!-- 1. Executive KPI Bento Cards (4 Cards) -->
     <section aria-label="Executive Summary" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -303,74 +335,78 @@
 
     </section>
 
-    <!-- 2. Interactive Visual Analytics (Chart.js) -->
-    <section aria-label="Visual Analytics" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+    <!-- 2. Interactive Visual Analytics (Chart.js — Collapsible on Mobile) -->
+    <section aria-label="Visual Analytics" class="space-y-3">
+      <!-- Mobile-only Collapsible Header -->
+      <div class="flex lg:hidden items-center justify-between px-4 py-2.5 rounded-2xl bg-white/90 dark:bg-[#111827]/90 border border-slate-200/90 dark:border-white/[0.08]">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Visual Analytics & Insights</span>
+        <button id="toggleAnalyticsBtn" type="button"
+          class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 cursor-pointer">
+          <span id="toggleAnalyticsLabel">Hide Charts</span>
+          <svg id="toggleAnalyticsChevron" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+          </svg>
+        </button>
+      </div>
 
-      <!-- Chart 1: Earnings & Payout Status by Project (Stacked Bar) -->
-      <div class="lg:col-span-7 rounded-2xl p-5 sm:p-6 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-slate-200/90 dark:border-white/[0.08] shadow-sm flex flex-col justify-between">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
+      <div id="analyticsGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+
+        <!-- Chart 1: Earnings & Payout Status by Project (Stacked Bar) -->
+        <div class="lg:col-span-7 rounded-2xl p-5 sm:p-6 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-slate-200/90 dark:border-white/[0.08] shadow-sm flex flex-col justify-between">
+          <div class="mb-4">
             <h2 class="text-base font-bold text-slate-900 dark:text-white">Earnings & Payout Status by Project</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Comparing received payouts vs. remaining pending balance</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Comparing received payouts vs. pending balances</p>
           </div>
-          <div class="flex items-center gap-3 text-xs font-medium">
-            <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span> Payout Received
-            </span>
-            <span class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-              <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span> Pending Payout
-            </span>
+          <div class="relative w-full h-[255px] sm:h-[280px]">
+            <canvas id="payoutBarChart"></canvas>
           </div>
         </div>
-        <div class="relative w-full h-[255px] sm:h-[280px]">
-          <canvas id="payoutBarChart"></canvas>
+
+        <!-- Chart 2: Portfolio Share & Insights (Doughnut + Live Chips) -->
+        <div class="lg:col-span-5 rounded-2xl p-5 sm:p-6 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-slate-200/90 dark:border-white/[0.08] shadow-sm flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">Portfolio Share & Insights</h2>
+              <p id="doughnutSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Share of expected earnings by project</p>
+            </div>
+            <!-- Toggle Tabs: By Earnings vs By Tasks -->
+            <div class="inline-flex p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-white/[0.06]">
+              <button id="modeEarningsBtn" type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm">
+                By Earnings
+              </button>
+              <button id="modeTasksBtn" type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+                By Tasks
+              </button>
+            </div>
+          </div>
+
+          <div class="relative w-full h-[185px] sm:h-[195px] flex items-center justify-center">
+            <canvas id="distributionDoughnutChart"></canvas>
+          </div>
+
+          <!-- Live Insight Chips -->
+          <div class="grid grid-cols-3 gap-2 pt-4 mt-4 border-t border-slate-100 dark:border-white/[0.06]">
+            <div class="rounded-xl p-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-white/[0.04]">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Top Earner</div>
+              <div id="insightTopEarner" class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5">—</div>
+              <div id="insightTopEarnerVal" class="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">$0</div>
+            </div>
+            <div class="rounded-xl p-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-white/[0.04]">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Best Rate / Task</div>
+              <div id="insightBestRateProject" class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5">—</div>
+              <div id="insightBestRateVal" class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">$0/task</div>
+            </div>
+            <div class="rounded-xl p-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-white/[0.04]">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Collection Rate</div>
+              <div id="insightCollectionRate" class="text-sm font-bold font-mono text-slate-800 dark:text-slate-100 mt-0.5">0%</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">collected</div>
+            </div>
+          </div>
         </div>
+
       </div>
-
-      <!-- Chart 2: Portfolio Share & Insights (Doughnut + Live Chips) -->
-      <div class="lg:col-span-5 rounded-2xl p-5 sm:p-6 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-slate-200/90 dark:border-white/[0.08] shadow-sm flex flex-col justify-between">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h2 class="text-base font-bold text-slate-900 dark:text-white">Portfolio Share & Insights</h2>
-            <p id="doughnutSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Share of expected earnings by project</p>
-          </div>
-          <!-- Toggle Tabs: By Earnings vs By Tasks -->
-          <div class="inline-flex p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-white/[0.06]">
-            <button id="modeEarningsBtn" type="button"
-              class="px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm">
-              By Earnings
-            </button>
-            <button id="modeTasksBtn" type="button"
-              class="px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-              By Tasks
-            </button>
-          </div>
-        </div>
-
-        <div class="relative w-full h-[185px] sm:h-[195px] flex items-center justify-center">
-          <canvas id="distributionDoughnutChart"></canvas>
-        </div>
-
-        <!-- Live Insight Chips -->
-        <div class="grid grid-cols-3 gap-2 pt-4 mt-4 border-t border-slate-100 dark:border-white/[0.06]">
-          <div class="rounded-xl p-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-white/[0.04]">
-            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Top Earner</div>
-            <div id="insightTopEarner" class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5">—</div>
-            <div id="insightTopEarnerVal" class="text-[11px] font-mono text-indigo-600 dark:text-indigo-400 mt-0.5">$0</div>
-          </div>
-          <div class="rounded-xl p-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-white/[0.04]">
-            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Best Rate / Task</div>
-            <div id="insightBestRateProject" class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate mt-0.5">—</div>
-            <div id="insightBestRateVal" class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">$0/task</div>
-          </div>
-          <div class="rounded-xl p-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200/60 dark:border-white/[0.04]">
-            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Collection Rate</div>
-            <div id="insightCollectionRate" class="text-sm font-bold font-mono text-slate-800 dark:text-slate-100 mt-0.5">0%</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">collected</div>
-          </div>
-        </div>
-      </div>
-
     </section>
 
     <!-- 3. Project Cards Grid & Controls -->
@@ -429,7 +465,58 @@
         <!-- Rendered dynamically by JS -->
       </div>
 
-      <!-- Empty State -->
+      <!-- First-Time Welcome / Quick-Start Hero Card (Shown when workspace has 0 projects) -->
+      <div id="welcomeHeroState" class="hidden rounded-2xl p-8 sm:p-12 text-center bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border border-slate-200/90 dark:border-white/[0.08] shadow-sm relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-br from-indigo-500/[0.06] via-transparent to-cyan-500/[0.06] pointer-events-none"></div>
+        <div class="relative max-w-xl mx-auto space-y-5">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white flex items-center justify-center mx-auto shadow-lg shadow-indigo-500/25">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+          </div>
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 mb-3">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Private Browser Workspace • Ready to Track
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              Welcome to Project Task & Payout Tracker
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+              Your data stays strictly in your own browser (or your personal cloud sync). Create a project in seconds, explore sample projects, or restore an existing CSV/JSON backup.
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 pt-2">
+            <button id="welcomeAddBtn" type="button"
+              class="h-11 px-5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/25 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>+ Add Your First Project</span>
+            </button>
+
+            <button id="welcomeDemoBtn" type="button"
+              class="h-11 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-white/[0.08] transition cursor-pointer">
+              <svg class="w-4 h-4 text-cyan-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Load Demo Projects</span>
+            </button>
+
+            <button id="welcomeImportBtn" type="button"
+              class="h-11 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-white/[0.08] transition cursor-pointer">
+              <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>Import CSV / JSON</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filtered Empty State (Shown when projects exist, but search/filter returns 0) -->
       <div id="emptyState" class="hidden rounded-2xl p-10 text-center bg-white/90 dark:bg-[#111827]/90 border border-dashed border-slate-300 dark:border-white/[0.12]">
         <div class="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto mb-3">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -451,20 +538,20 @@
   </main>
 
   <!-- =====================================================================
-       FOOTER WITH GITHUB PAGES HOSTING TIP & RESET OPTION
+       FOOTER WITH PRIVACY INFO & CLEAR WORKSPACE OPTION
   ====================================================================== -->
   <footer class="border-t border-slate-200/80 dark:border-white/[0.06] mt-10 bg-white/40 dark:bg-[#0B0F19]/60">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
       <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
         <span class="inline-flex items-center gap-1.5">
-          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
           </svg>
-          <span>Ready for <strong>GitHub Pages</strong>: Zero secrets stored in source code.</span>
+          <span>100% Client-Side & Private • Each visitor gets an isolated local workspace.</span>
         </span>
         <button id="openDeployGuideBtn" type="button"
           class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
-          How to host & sync across devices →
+          Host your own copy →
         </button>
       </div>
       <div class="flex items-center gap-4">
@@ -472,9 +559,9 @@
           class="text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 font-medium transition cursor-pointer">
           Backup JSON
         </button>
-        <button id="resetDefaultBtn" type="button"
+        <button id="clearWorkspaceBtn" type="button"
           class="text-slate-500 hover:text-rose-500 dark:text-slate-400 dark:hover:text-rose-400 font-medium underline underline-offset-4 transition cursor-pointer">
-          Reset to Default Projects
+          Clear Workspace
         </button>
       </div>
     </div>
@@ -622,7 +709,7 @@
   </div>
 
   <!-- =====================================================================
-       MODAL 2: CROSS-DEVICE CLOUD SYNC MODAL (GITHUB GIST & FIREBASE)
+       MODAL 2: SYNC & BACKUP MODAL (3 TABS: QR TRANSFER, CLOUD SYNC, BACKUP)
   ====================================================================== -->
   <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm overflow-y-auto">
     <div class="w-full max-w-xl rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/[0.1] shadow-2xl overflow-hidden my-auto">
@@ -636,8 +723,8 @@
             </svg>
           </div>
           <div>
-            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Cross-Device Cloud Sync</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Zero-secret sync stored only in your browser — safe for public GitHub repos</p>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Sync & Backup</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Move data between devices via QR, Cloud Sync, or File Backup</p>
           </div>
         </div>
         <button id="closeSyncModalBtn" type="button" aria-label="Close sync modal"
@@ -650,112 +737,194 @@
 
       <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
 
-        <!-- Provider Selector Tabs -->
-        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/[0.08]">
-          <button type="button" id="syncTabGistBtn"
-            class="py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm">
-            GitHub Gist (Recommended)
+        <!-- 3-Tab Navigation -->
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/[0.08]">
+          <button type="button" id="syncTabTransferBtn"
+            class="py-2 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm">
+            Instant Transfer (QR)
           </button>
-          <button type="button" id="syncTabFirebaseBtn"
-            class="py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            Firebase Realtime DB
+          <button type="button" id="syncTabCloudBtn"
+            class="py-2 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            Live Cloud Sync
           </button>
-        </div>
-
-        <!-- GitHub Gist Configuration Panel -->
-        <div id="gistConfigPanel" class="space-y-3.5">
-          <div class="rounded-xl p-3.5 bg-indigo-500/[0.07] border border-indigo-500/20 text-xs text-slate-700 dark:text-slate-300 space-y-1">
-            <p class="font-semibold text-indigo-700 dark:text-indigo-300">How GitHub Gist Sync works:</p>
-            <p class="leading-relaxed">Create a Personal Access Token on GitHub with only the <code class="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 font-mono text-[11px]">gist</code> permission. This app creates a private Gist (<code class="font-mono text-[11px]">project-payout-tracker-data.json</code>) and auto-syncs whenever you edit tasks or payouts.</p>
-          </div>
-
-          <div>
-            <label for="githubTokenInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-              GitHub Personal Access Token (<code class="font-mono lowercase">gist</code> scope)
-            </label>
-            <input id="githubTokenInput" type="password" autocomplete="off" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
-              class="w-full h-10 px-3.5 rounded-xl font-mono text-xs sm:text-sm bg-slate-50 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200 dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
-          </div>
-
-          <div>
-            <label for="githubGistIdInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-              Gist ID <span class="text-slate-400 font-normal normal-case">(Optional — auto-created if empty)</span>
-            </label>
-            <input id="githubGistIdInput" type="text" placeholder="Auto-detected or created on connect"
-              class="w-full h-10 px-3.5 rounded-xl font-mono text-xs sm:text-sm bg-slate-50 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200 dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
-          </div>
-        </div>
-
-        <!-- Firebase Configuration Panel -->
-        <div id="firebaseConfigPanel" class="hidden space-y-3.5">
-          <div class="rounded-xl p-3.5 bg-amber-500/[0.07] border border-amber-500/20 text-xs text-slate-700 dark:text-slate-300 space-y-1">
-            <p class="font-semibold text-amber-700 dark:text-amber-300">Firebase Realtime Database URL:</p>
-            <p class="leading-relaxed">Paste your Realtime Database root URL (e.g., <code class="font-mono text-[11px]">https://my-app-default-rtdb.firebaseio.com</code>). Data syncs to <code class="font-mono text-[11px]">/project_payout_tracker_v2.json</code>.</p>
-          </div>
-
-          <div>
-            <label for="firebaseUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
-              Firebase Database URL
-            </label>
-            <input id="firebaseUrlInput" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com"
-              class="w-full h-10 px-3.5 rounded-xl font-mono text-xs sm:text-sm bg-slate-50 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200 dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
-          </div>
-        </div>
-
-        <!-- Connect & Manual Sync Controls -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="saveSyncConfigBtn" type="button"
-            class="h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/25 transition cursor-pointer">
-            Connect & Sync Now
-          </button>
-          <button id="manualPullBtn" type="button"
-            class="h-10 px-3.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] transition cursor-pointer">
-            Pull from Cloud
-          </button>
-          <button id="disconnectSyncBtn" type="button"
-            class="h-10 px-3.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer ml-auto">
-            Disconnect
+          <button type="button" id="syncTabBackupBtn"
+            class="py-2 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            File Backup
           </button>
         </div>
 
-        <!-- 1-Click Magic Sync Link & Device Pairing Box -->
-        <div class="pt-4 border-t border-slate-200/80 dark:border-white/[0.08] space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-              1-Click Device Pairing (Phone / Tablet / Laptop)
-            </span>
+        <!-- ===============================================================
+             TAB 1: INSTANT TRANSFER (QR & LINK — ZERO ACCOUNTS NEEDED)
+        ================================================================ -->
+        <div id="transferConfigPanel" class="space-y-4">
+          <div class="rounded-xl p-3.5 bg-cyan-500/[0.08] border border-cyan-500/20 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+            <p class="font-semibold text-cyan-700 dark:text-cyan-300">Zero-Account Device Transfer:</p>
+            <p class="leading-relaxed">Scan this QR code with your phone camera or copy the Transfer Link. Your projects are packed directly into the link hash and automatically stripped from the address bar after import.</p>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
-            Copy the <strong>Magic Sync Link</strong> and open it on your phone—it will automatically configure sync and strip the key from the URL bar for security.
-          </p>
 
+          <div class="flex flex-col sm:flex-row items-center gap-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200/80 dark:border-white/[0.08]">
+            <!-- Crisp White QR Container for Reliable Scanning -->
+            <div class="p-3 bg-white rounded-xl shadow-sm shrink-0 flex items-center justify-center min-w-[164px] min-h-[164px]">
+              <div id="qrCodeContainer" class="flex items-center justify-center"></div>
+            </div>
+
+            <div class="flex-1 space-y-3 text-center sm:text-left">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white">Scan with Phone or Tablet</h4>
+                <p id="transferSnapshotMeta" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  Encodes 0 projects in your current snapshot.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                <button id="copyTransferLinkBtn" type="button"
+                  class="h-9 px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  <span>Copy Transfer Link</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             TAB 2: LIVE CLOUD SYNC (GITHUB GIST / FIREBASE REALTIME DB)
+        ================================================================ -->
+        <div id="cloudConfigPanel" class="hidden space-y-4">
+          <!-- Sub-Provider Selector -->
+          <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-white/[0.08]">
+            <button type="button" id="cloudProviderGistBtn"
+              class="py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm">
+              GitHub Gist (Recommended)
+            </button>
+            <button type="button" id="cloudProviderFirebaseBtn"
+              class="py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+              Firebase Realtime DB
+            </button>
+          </div>
+
+          <!-- GitHub Gist Configuration -->
+          <div id="gistConfigPanel" class="space-y-3">
+            <div class="rounded-xl p-3 bg-indigo-500/[0.07] border border-indigo-500/20 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+              <p class="font-semibold text-indigo-700 dark:text-indigo-300">Automatic Background Sync:</p>
+              <p class="leading-relaxed">Create a GitHub Personal Access Token with only the <code class="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 font-mono text-[11px]">gist</code> scope. Your token stays strictly in <code class="font-mono text-[11px]">localStorage</code> and syncs to a private Gist (<code class="font-mono text-[11px]">project-payout-tracker-data.json</code>).</p>
+            </div>
+
+            <div>
+              <label for="githubTokenInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                GitHub Personal Access Token (<code class="font-mono lowercase">gist</code> scope)
+              </label>
+              <input id="githubTokenInput" type="password" autocomplete="off" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+                class="w-full h-10 px-3.5 rounded-xl font-mono text-xs sm:text-sm bg-slate-50 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200 dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+            </div>
+
+            <div>
+              <label for="githubGistIdInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                Gist ID <span class="text-slate-400 font-normal normal-case">(Optional — auto-created if empty)</span>
+              </label>
+              <input id="githubGistIdInput" type="text" placeholder="Auto-detected or created on connect"
+                class="w-full h-10 px-3.5 rounded-xl font-mono text-xs sm:text-sm bg-slate-50 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200 dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+            </div>
+          </div>
+
+          <!-- Firebase Configuration -->
+          <div id="firebaseConfigPanel" class="hidden space-y-3">
+            <div class="rounded-xl p-3 bg-amber-500/[0.07] border border-amber-500/20 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+              <p class="font-semibold text-amber-700 dark:text-amber-300">Firebase Realtime Database URL:</p>
+              <p class="leading-relaxed">Paste your Realtime Database root URL (e.g., <code class="font-mono text-[11px]">https://my-app-default-rtdb.firebaseio.com</code>). Syncs to <code class="font-mono text-[11px]">/project_payout_tracker_v2.json</code>.</p>
+            </div>
+
+            <div>
+              <label for="firebaseUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">
+                Firebase Database URL
+              </label>
+              <input id="firebaseUrlInput" type="url" placeholder="https://your-project-default-rtdb.firebaseio.com"
+                class="w-full h-10 px-3.5 rounded-xl font-mono text-xs sm:text-sm bg-slate-50 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200 dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+            </div>
+          </div>
+
+          <!-- Connect & Manual Sync Controls -->
           <div class="flex flex-wrap items-center gap-2">
-            <button id="copyMagicLinkBtn" type="button"
-              class="h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-              </svg>
-              <span>Copy Magic Sync Link</span>
+            <button id="saveSyncConfigBtn" type="button"
+              class="h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-600/25 transition cursor-pointer">
+              Connect & Sync Now
             </button>
-
-            <button id="copySyncKeyBtn" type="button"
-              class="h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] transition cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              <span>Copy Sync Key</span>
+            <button id="manualPullBtn" type="button"
+              class="h-10 px-3.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] transition cursor-pointer">
+              Pull from Cloud
+            </button>
+            <button id="disconnectSyncBtn" type="button"
+              class="h-10 px-3.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer ml-auto">
+              Disconnect
             </button>
           </div>
 
-          <!-- Paste Sync Key on Secondary Device -->
-          <div class="flex items-center gap-2 pt-1">
-            <input id="pasteSyncKeyInput" type="text" placeholder="Or paste a Sync Key here to pair this device..."
-              class="flex-1 h-9 px-3 rounded-xl font-mono text-xs bg-slate-50 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200 dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
-            <button id="applySyncKeyBtn" type="button"
-              class="h-9 px-3.5 rounded-xl text-xs font-semibold bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white transition cursor-pointer">
-              Pair
+          <!-- 1-Click Magic Sync Link & Device Pairing -->
+          <div class="pt-3 border-t border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 block">
+              1-Click Device Pairing (Magic Sync Link)
+            </span>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              Open the Magic Sync Link on your other device to pair automatically—the key is stripped from the URL bar immediately after saving.
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="copyMagicLinkBtn" type="button"
+                class="h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer">
+                <span>Copy Magic Sync Link</span>
+              </button>
+              <button id="copySyncKeyBtn" type="button"
+                class="h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-white/[0.08] transition cursor-pointer">
+                <span>Copy Sync Key</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <input id="pasteSyncKeyInput" type="text" placeholder="Or paste a Sync Key here to pair this device..."
+                class="flex-1 h-9 px-3 rounded-xl font-mono text-xs bg-slate-50 dark:bg-slate-900/90 text-slate-900 dark:text-white border border-slate-200 dark:border-white/[0.1] focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+              <button id="applySyncKeyBtn" type="button"
+                class="h-9 px-3.5 rounded-xl text-xs font-semibold bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white transition cursor-pointer">
+                Pair
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             TAB 3: FILE BACKUP (CSV & JSON EXPORT / IMPORT)
+        ================================================================ -->
+        <div id="backupConfigPanel" class="hidden space-y-4">
+          <div class="rounded-xl p-3.5 bg-slate-100/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-white/[0.06] text-xs text-slate-600 dark:text-slate-300">
+            Download portable backups of your workspace anytime or restore from a previous CSV/JSON file in one click.
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button id="modalExportCsvBtn" type="button"
+              class="p-4 rounded-xl text-left bg-slate-50 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800/90 border border-slate-200 dark:border-white/[0.08] transition cursor-pointer space-y-1">
+              <div class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                Export CSV Spreadsheet
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Compatible with Excel, Google Sheets, and re-importing.</p>
+            </button>
+
+            <button id="modalExportJsonBtn" type="button"
+              class="p-4 rounded-xl text-left bg-slate-50 hover:bg-slate-100 dark:bg-slate-900 dark:hover:bg-slate-800/90 border border-slate-200 dark:border-white/[0.08] transition cursor-pointer space-y-1">
+              <div class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                Export Full JSON Backup
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Preserves projects, currency settings, and rates.</p>
             </button>
           </div>
+
+          <button id="modalImportFileBtn" type="button"
+            class="w-full h-11 px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Import CSV or JSON File</span>
+          </button>
         </div>
 
       </div>
@@ -856,7 +1025,7 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTS & PRELOADED DATASET (project_payout_tracker_v2)
+    // 1. CONSTANTS & DEMO DATASET (ZERO HARDCODED PERSONAL DATA)
     // =========================================================================
     const DATA_STORAGE_KEY = 'project_payout_tracker_v2';
     const SYNC_CONFIG_KEY = 'project_payout_tracker_sync_cfg_v2';
@@ -876,84 +1045,43 @@
       GBP: 0.79
     };
 
-    // Exact 7 projects from the user's CSV file
-    const DEFAULT_PROJECTS = [
+    // Every new visitor starts with a completely clean, isolated workspace
+    const DEFAULT_PROJECTS = [];
+
+    // Generic fictional sample projects for visitors clicking "Load Demo Projects"
+    const DEMO_PROJECTS = [
       {
-        id: 'proj-voces-mundi',
-        name: 'Voces Mundi',
+        id: 'demo-voice-eval',
+        name: 'Voice Evaluation Sprint',
         status: 'Active',
         pricingType: 'per_task',
-        tasks: 16,
-        ratePerTask: 5.00,
-        fixedPayout: 0,
-        received: 0.00,
-        notes: ''
-      },
-      {
-        id: 'proj-cueball',
-        name: 'Cueball',
-        status: 'Paid',
-        pricingType: 'per_task',
-        tasks: 20,
-        ratePerTask: 10.00,
-        fixedPayout: 0,
-        received: 200.00,
-        notes: ''
-      },
-      {
-        id: 'proj-starfruit',
-        name: 'Starfruit',
-        status: 'Paid',
-        pricingType: 'per_task',
-        tasks: 12,
-        ratePerTask: 4.00,
-        fixedPayout: 0,
-        received: 48.00,
-        notes: ''
-      },
-      {
-        id: 'proj-trident',
-        name: 'Trident',
-        status: 'Paid',
-        pricingType: 'per_task',
         tasks: 18,
-        ratePerTask: 5.00,
+        ratePerTask: 6.00,
         fixedPayout: 0,
+        received: 36.00,
+        notes: 'Batch 2 audio quality scoring'
+      },
+      {
+        id: 'demo-ui-audit',
+        name: 'Frontend UI Audit',
+        status: 'Pending Payout',
+        pricingType: 'fixed',
+        tasks: 12,
+        ratePerTask: 0,
+        fixedPayout: 180.00,
         received: 90.00,
-        notes: ''
+        notes: 'Accessibility & responsive layout review'
       },
       {
-        id: 'proj-rudder',
-        name: 'Rudder',
+        id: 'demo-data-labeling',
+        name: 'Data Labeling Batch',
         status: 'Paid',
         pricingType: 'per_task',
-        tasks: 30,
-        ratePerTask: 5.00,
+        tasks: 40,
+        ratePerTask: 3.50,
         fixedPayout: 0,
-        received: 150.00,
-        notes: ''
-      },
-      {
-        id: 'proj-chameleon',
-        name: 'Chameleon',
-        status: 'Paid',
-        pricingType: 'per_task',
-        tasks: 25,
-        ratePerTask: 5.00,
-        fixedPayout: 0,
-        received: 125.00,
-        notes: ''
-      },
-      {
-        id: 'proj-espresso',
-        name: 'Espresso',
-        status: 'Paid',
-        pricingType: 'per_task',
-        tasks: 7,
-        ratePerTask: 10.00,
-        fixedPayout: 0,
-        received: 70.00,
-        notes: ''
+        received: 140.00,
+        notes: 'Completed & settled'
       }
     ];
 
@@ -986,6 +1114,7 @@
       search: '',
       sort: 'pending',
       chartMode: 'earnings', // 'earnings' | 'tasks'
+      isDemoMode: false,
       lastModified: Date.now()
     };
 
@@ -1047,7 +1176,7 @@
 
     function escapeHtml(str) {
       const div = document.createElement('div');
-      div.textContent = str ?? '';
+      div.textContent = (str !== undefined && str !== null) ? String(str) : '';
       return div.innerHTML;
     }
 
@@ -1061,19 +1190,22 @@
           const parsed = JSON.parse(rawData);
           state.projects = Array.isArray(parsed.projects)
             ? parsed.projects
-            : JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+            : [];
           state.currency = CURRENCIES[parsed.currency] ? parsed.currency : 'USD';
           state.exchangeRates = { ...DEFAULT_RATES, ...(parsed.exchangeRates || {}) };
           state.theme = parsed.theme === 'light' ? 'light' : 'dark';
           state.chartMode = parsed.chartMode === 'tasks' ? 'tasks' : 'earnings';
+          state.isDemoMode = Boolean(parsed.isDemoMode) && state.projects.length > 0;
           state.lastModified = Number(parsed.lastModified) || Date.now();
         } else {
-          state.projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+          state.projects = [];
+          state.isDemoMode = false;
           state.lastModified = Date.now();
         }
       } catch (err) {
         console.error('Error loading local state:', err);
-        state.projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+        state.projects = [];
+        state.isDemoMode = false;
       }
 
       try {
@@ -1097,6 +1229,9 @@
 
     function saveState(triggerCloudPush = true) {
       state.lastModified = Date.now();
+      if (state.projects.length === 0) {
+        state.isDemoMode = false;
+      }
       try {
         localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({
           projects: state.projects,
@@ -1104,16 +1239,29 @@
           exchangeRates: state.exchangeRates,
           theme: state.theme,
           chartMode: state.chartMode,
+          isDemoMode: state.isDemoMode,
           lastModified: state.lastModified
         }));
       } catch (err) {
         console.error('Failed to save data locally:', err);
       }
 
+      updateDemoBannerUI();
+
       if (triggerCloudPush && isCloudConfigured()) {
         scheduleCloudPush();
       } else if (!isCloudConfigured()) {
         updateSyncStatusUI('local');
+      }
+    }
+
+    function updateDemoBannerUI() {
+      const banner = document.getElementById('demoBanner');
+      if (!banner) return;
+      if (state.isDemoMode && state.projects.length > 0) {
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
       }
     }
 
@@ -1313,14 +1461,17 @@
               state.exchangeRates = { ...DEFAULT_RATES, ...remoteData.exchangeRates };
             }
             state.lastModified = remoteTs || Date.now();
+            state.isDemoMode = false;
             localStorage.setItem(DATA_STORAGE_KEY, JSON.stringify({
               projects: state.projects,
               currency: state.currency,
               exchangeRates: state.exchangeRates,
               theme: state.theme,
               chartMode: state.chartMode,
+              isDemoMode: false,
               lastModified: state.lastModified
             }));
+            updateDemoBannerUI();
             updateRateBadgeUI();
             renderAll();
             showToast('Synced latest updates from cloud', 'success');
@@ -1400,6 +1551,128 @@
         } else {
           showToast('Invalid Magic Sync Link', 'error');
         }
+      }
+    }
+
+    // Encode compact snapshot for Instant QR & Link Transfer (#snapshot=...)
+    function encodeSnapshotPayload() {
+      const compact = {
+        v: 2,
+        c: state.currency,
+        r: state.exchangeRates,
+        p: state.projects.map(p => ({
+          n: p.name,
+          s: p.status,
+          m: p.pricingType === 'fixed' ? 'f' : 't',
+          k: Number(p.tasks) || 0,
+          rt: Number(p.ratePerTask) || 0,
+          fx: Number(p.fixedPayout) || 0,
+          rc: Number(p.received) || 0,
+          nt: p.notes || ''
+        }))
+      };
+      const jsonStr = JSON.stringify(compact);
+      return btoa(unescape(encodeURIComponent(jsonStr)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    }
+
+    function buildTransferUrl() {
+      const baseUrl = window.location.origin + window.location.pathname;
+      return `${baseUrl}#snapshot=${encodeSnapshotPayload()}`;
+    }
+
+    function checkSnapshotUrlHash() {
+      const hash = window.location.hash || '';
+      if (!hash.startsWith('#snapshot=')) return;
+
+      const raw = hash.slice(10);
+      // Immediately strip #snapshot=... from the URL bar
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      } else {
+        window.location.hash = '';
+      }
+
+      try {
+        let base64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        const jsonStr = decodeURIComponent(escape(atob(base64)));
+        const parsed = JSON.parse(jsonStr);
+
+        if (!parsed || !Array.isArray(parsed.p)) {
+          showToast('Invalid transfer snapshot link', 'error');
+          return;
+        }
+
+        const importedProjects = parsed.p.map((item, idx) => ({
+          id: `proj-snap-${Date.now()}-${idx}`,
+          name: String(item.n || `Project ${idx + 1}`).trim(),
+          status: STATUS_STYLES[item.s] ? item.s : 'Active',
+          pricingType: item.m === 'f' ? 'fixed' : 'per_task',
+          tasks: Math.max(0, parseInt(item.k, 10) || 0),
+          ratePerTask: Math.max(0, parseFloat(item.rt) || 0),
+          fixedPayout: Math.max(0, parseFloat(item.fx) || 0),
+          received: Math.max(0, parseFloat(item.rc) || 0),
+          notes: String(item.nt || '').trim()
+        }));
+
+        openConfirm(
+          `Import ${importedProjects.length} Transferred Project${importedProjects.length === 1 ? '' : 's'}?`,
+          `Load this transferred snapshot into your browser workspace?${state.projects.length > 0 ? ' This will replace your current local projects.' : ''}`,
+          () => {
+            state.projects = importedProjects;
+            if (parsed.c && CURRENCIES[parsed.c]) {
+              state.currency = parsed.c;
+              document.getElementById('currencySelect').value = state.currency;
+            }
+            if (parsed.r) {
+              state.exchangeRates = { ...DEFAULT_RATES, ...parsed.r };
+            }
+            state.isDemoMode = false;
+            saveState(true);
+            updateRateBadgeUI();
+            renderAll();
+            showToast(`Imported ${importedProjects.length} transferred projects!`, 'success');
+          }
+        );
+      } catch (err) {
+        console.error('Snapshot decode error:', err);
+        showToast('Could not read transfer snapshot link', 'error');
+      }
+    }
+
+    function renderTransferQRCode() {
+      const container = document.getElementById('qrCodeContainer');
+      const metaEl = document.getElementById('transferSnapshotMeta');
+      if (!container) return;
+
+      const count = state.projects.length;
+      if (metaEl) {
+        metaEl.textContent = `Encodes ${count} project${count === 1 ? '' : 's'} in your current snapshot.`;
+      }
+
+      container.innerHTML = '';
+      const transferUrl = buildTransferUrl();
+
+      if (typeof QRCode !== 'undefined' && transferUrl.length <= 2200) {
+        try {
+          new QRCode(container, {
+            text: transferUrl,
+            width: 152,
+            height: 152,
+            colorDark: '#0F172A',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } catch (err) {
+          container.innerHTML = '<div class="text-[11px] text-slate-600 p-3 text-center max-w-[152px]">Snapshot too large for QR — use Copy Transfer Link!</div>';
+        }
+      } else if (transferUrl.length > 2200) {
+        container.innerHTML = '<div class="text-[11px] text-slate-600 p-3 text-center max-w-[152px]">Snapshot large — use Copy Transfer Link button!</div>';
+      } else {
+        container.innerHTML = '<div class="text-[11px] text-slate-600 p-3 text-center max-w-[152px]">Use Copy Transfer Link button to share snapshot.</div>';
       }
     }
 
@@ -1558,9 +1831,15 @@
     // =========================================================================
     function updateCharts() {
       const isDark = state.theme === 'dark';
-      const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)';
-      const tickColor = isDark ? '#94A3B8' : '#64748B';
+      const gridColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)';
+      const tickColor = isDark ? '#CBD5E1' : '#475569';
+      const legendTextColor = isDark ? '#F1F5F9' : '#1E293B';
       const tooltipBg = isDark ? '#0F172A' : '#1E293B';
+
+      // Keep global Chart.js defaults synchronized with active theme
+      if (typeof Chart !== 'undefined') {
+        Chart.defaults.color = legendTextColor;
+      }
 
       const labels = state.projects.map(p => p.name.length > 16 ? p.name.slice(0, 15) + '…' : p.name);
       const fullNames = state.projects.map(p => p.name);
@@ -1576,6 +1855,9 @@
         barChartInstance.options.scales.x.ticks.color = tickColor;
         barChartInstance.options.scales.y.ticks.color = tickColor;
         barChartInstance.options.scales.y.grid.color = gridColor;
+        if (barChartInstance.options.plugins.legend && barChartInstance.options.plugins.legend.labels) {
+          barChartInstance.options.plugins.legend.labels.color = legendTextColor;
+        }
         barChartInstance.options.plugins.tooltip.backgroundColor = tooltipBg;
         barChartInstance.update();
       } else {
@@ -1611,7 +1893,20 @@
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
-              legend: { display: false },
+              legend: {
+                display: true,
+                position: 'top',
+                align: 'end',
+                labels: {
+                  color: legendTextColor,
+                  usePointStyle: true,
+                  pointStyle: 'circle',
+                  boxWidth: 8,
+                  boxHeight: 8,
+                  padding: 14,
+                  font: { family: '"Inter", sans-serif', size: 11, weight: '600' }
+                }
+              },
               tooltip: {
                 backgroundColor: tooltipBg,
                 padding: 11,
@@ -1620,8 +1915,9 @@
                 bodyFont: { family: '"JetBrains Mono", monospace', size: 12 },
                 callbacks: {
                   title: (items) => {
-                    const idx = items[0]?.dataIndex ?? 0;
-                    return state.projects[idx]?.name || '';
+                    const idx = (items && items[0] && typeof items[0].dataIndex === 'number') ? items[0].dataIndex : 0;
+                    const proj = state.projects[idx];
+                    return proj ? proj.name : '';
                   },
                   label: (ctx) => {
                     const curr = CURRENCIES[state.currency] || CURRENCIES.USD;
@@ -1669,7 +1965,7 @@
         doughnutChartInstance.data.labels = fullNames;
         doughnutChartInstance.data.datasets[0].data = doughnutValues;
         doughnutChartInstance.data.datasets[0].borderColor = isDark ? '#111827' : '#FFFFFF';
-        doughnutChartInstance.options.plugins.legend.labels.color = tickColor;
+        doughnutChartInstance.options.plugins.legend.labels.color = legendTextColor;
         doughnutChartInstance.options.plugins.tooltip.backgroundColor = tooltipBg;
         doughnutChartInstance.update();
       } else {
@@ -1698,15 +1994,20 @@
                   usePointStyle: true,
                   pointStyle: 'circle',
                   padding: 10,
-                  color: tickColor,
+                  color: legendTextColor,
                   font: { family: '"Inter", sans-serif', size: 11, weight: '600' },
                   generateLabels: (chart) => {
                     const data = chart.data;
                     if (!data.labels.length) return [];
+                    const currentDark = state.theme === 'dark';
+                    const activeFontColor = currentDark ? '#F1F5F9' : '#1E293B';
                     return data.labels.map((label, i) => ({
                       text: label.length > 15 ? label.slice(0, 14) + '…' : label,
                       fillStyle: data.datasets[0].backgroundColor[i % palette.length],
+                      fontColor: activeFontColor,
                       strokeStyle: 'transparent',
+                      lineWidth: 0,
+                      hidden: !chart.getDataVisibility(i),
                       index: i
                     }));
                   }
@@ -1779,7 +2080,18 @@
 
     function renderProjectsGrid(poppedProjectId = null) {
       const grid = document.getElementById('projectsGrid');
+      const welcomeHero = document.getElementById('welcomeHeroState');
       const emptyState = document.getElementById('emptyState');
+
+      // Show welcoming Quick-Start Hero Card when workspace has 0 projects
+      if (state.projects.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.add('hidden');
+        welcomeHero.classList.remove('hidden');
+        return;
+      }
+
+      welcomeHero.classList.add('hidden');
       const filtered = getFilteredAndSortedProjects();
 
       if (filtered.length === 0) {
@@ -1915,7 +2227,7 @@
                 </div>
               </div>
 
-              <!-- Paid vs Pending Progress Bar + One-Click Mark Paid -->
+              <!-- Paid vs Pending Progress Bar + One-Click Mark Fully Paid -->
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between text-[11px]">
                   <span class="font-medium text-slate-500 dark:text-slate-400">
@@ -1927,14 +2239,14 @@
                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
-                      Mark Paid
+                      Mark Fully Paid
                     </button>
                   ` : `
                     <span class="font-semibold text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1">
                       <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
-                      Settled
+                      Paid in Full ✓
                     </span>
                   `}
                 </div>
@@ -2377,6 +2689,7 @@
             `Replace your current project list with the ${importedProjects.length} project${importedProjects.length === 1 ? '' : 's'} from "${file.name}"?`,
             () => {
               state.projects = importedProjects;
+              state.isDemoMode = false;
               saveState(true);
               renderAll();
               showToast(`Imported ${importedProjects.length} projects`, 'success');
@@ -2391,25 +2704,58 @@
     }
 
     // =========================================================================
-    // 11. SYNC MODAL UI HELPERS
+    // 11. SYNC & BACKUP MODAL UI HELPERS (3 TABS)
     // =========================================================================
-    let activeSyncTab = 'gist';
+    let activeSyncTab = 'transfer';
+    let activeCloudProviderTab = 'gist';
 
     function switchSyncTab(tab) {
       activeSyncTab = tab;
-      const gistTabBtn = document.getElementById('syncTabGistBtn');
-      const fbTabBtn = document.getElementById('syncTabFirebaseBtn');
+      const tabs = {
+        transfer: {
+          btn: document.getElementById('syncTabTransferBtn'),
+          panel: document.getElementById('transferConfigPanel')
+        },
+        cloud: {
+          btn: document.getElementById('syncTabCloudBtn'),
+          panel: document.getElementById('cloudConfigPanel')
+        },
+        backup: {
+          btn: document.getElementById('syncTabBackupBtn'),
+          panel: document.getElementById('backupConfigPanel')
+        }
+      };
+
+      Object.entries(tabs).forEach(([key, item]) => {
+        if (key === tab) {
+          item.btn.className = 'py-2 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm';
+          item.panel.classList.remove('hidden');
+        } else {
+          item.btn.className = 'py-2 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+          item.panel.classList.add('hidden');
+        }
+      });
+
+      if (tab === 'transfer') {
+        renderTransferQRCode();
+      }
+    }
+
+    function switchCloudProviderTab(provider) {
+      activeCloudProviderTab = provider;
+      const gistTabBtn = document.getElementById('cloudProviderGistBtn');
+      const fbTabBtn = document.getElementById('cloudProviderFirebaseBtn');
       const gistPanel = document.getElementById('gistConfigPanel');
       const fbPanel = document.getElementById('firebaseConfigPanel');
 
-      if (tab === 'gist') {
-        gistTabBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm';
-        fbTabBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      if (provider === 'gist') {
+        gistTabBtn.className = 'py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm';
+        fbTabBtn.className = 'py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
         gistPanel.classList.remove('hidden');
         fbPanel.classList.add('hidden');
       } else {
-        fbTabBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-indigo-600 text-slate-900 dark:text-white shadow-sm';
-        gistTabBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+        fbTabBtn.className = 'py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm';
+        gistTabBtn.className = 'py-1.5 px-3 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
         fbPanel.classList.remove('hidden');
         gistPanel.classList.add('hidden');
       }
@@ -2419,11 +2765,12 @@
       document.getElementById('githubTokenInput').value = syncConfig.githubToken || '';
       document.getElementById('githubGistIdInput').value = syncConfig.gistId || '';
       document.getElementById('firebaseUrlInput').value = syncConfig.firebaseUrl || '';
-      switchSyncTab(syncConfig.provider === 'firebase' ? 'firebase' : 'gist');
+      switchCloudProviderTab(syncConfig.provider === 'firebase' ? 'firebase' : 'gist');
     }
 
-    function openSyncModal() {
+    function openSyncModal(defaultTab = 'transfer') {
       populateSyncModalInputs();
+      switchSyncTab(defaultTab);
       const modal = document.getElementById('syncModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -2445,6 +2792,7 @@
       const currencySelect = document.getElementById('currencySelect');
       currencySelect.value = state.currency;
       updateRateBadgeUI();
+      updateDemoBannerUI();
       applyTheme();
 
       // Sync Doughnut Mode Buttons
@@ -2467,7 +2815,8 @@
       // Render dashboard immediately
       renderAll();
 
-      // Check for #sync=... Magic Sync Link in URL hash, or pull if already configured
+      // Check for #snapshot=... or #sync=... URL hashes, or pull if cloud configured
+      checkSnapshotUrlHash();
       checkMagicSyncUrlHash();
       if (isCloudConfigured()) {
         updateSyncStatusUI('synced');
@@ -2531,6 +2880,57 @@
         state.theme = state.theme === 'dark' ? 'light' : 'dark';
         saveState(false);
         applyTheme();
+      });
+
+      // Privacy-Safe Share App Button (Copies clean base URL without any hashes)
+      document.getElementById('shareAppBtn').addEventListener('click', () => {
+        const cleanUrl = window.location.origin + window.location.pathname;
+        copyTextToClipboard(cleanUrl, 'Clean app link copied! Safe to share with anyone.');
+      });
+
+      // First-Time Welcome Hero Card Buttons
+      document.getElementById('welcomeAddBtn').addEventListener('click', openNewProjectModal);
+      document.getElementById('welcomeDemoBtn').addEventListener('click', () => {
+        state.projects = JSON.parse(JSON.stringify(DEMO_PROJECTS));
+        state.isDemoMode = true;
+        saveState(true);
+        renderAll();
+        showToast('Loaded 3 sample demo projects', 'success');
+      });
+      document.getElementById('welcomeImportBtn').addEventListener('click', () => {
+        fileInput.value = '';
+        fileInput.click();
+      });
+
+      // Demo Mode Banner Actions
+      document.getElementById('clearDemoBtn').addEventListener('click', () => {
+        state.projects = [];
+        state.isDemoMode = false;
+        saveState(true);
+        renderAll();
+        showToast('Demo data cleared — ready for your first project!', 'info');
+      });
+      document.getElementById('dismissDemoBannerBtn').addEventListener('click', () => {
+        state.isDemoMode = false;
+        saveState(false);
+      });
+
+      // Mobile Collapsible Analytics Toggle
+      let analyticsExpandedMobile = true;
+      document.getElementById('toggleAnalyticsBtn').addEventListener('click', () => {
+        analyticsExpandedMobile = !analyticsExpandedMobile;
+        const grid = document.getElementById('analyticsGrid');
+        const label = document.getElementById('toggleAnalyticsLabel');
+        const chevron = document.getElementById('toggleAnalyticsChevron');
+        if (analyticsExpandedMobile) {
+          grid.classList.remove('hidden');
+          label.textContent = 'Hide Charts';
+          chevron.classList.remove('rotate-180');
+        } else {
+          grid.classList.add('hidden');
+          label.textContent = 'Show Charts';
+          chevron.classList.add('rotate-180');
+        }
       });
 
       // Import / Export Handlers
@@ -2669,16 +3069,32 @@
         renderAll();
       });
 
-      // Cloud Sync Modal Events
-      document.getElementById('openSyncModalBtn').addEventListener('click', openSyncModal);
-      document.getElementById('syncStatusPill').addEventListener('click', openSyncModal);
+      // Sync & Backup Modal Events
+      document.getElementById('openSyncModalBtn').addEventListener('click', () => openSyncModal('transfer'));
+      document.getElementById('syncStatusPill').addEventListener('click', () => openSyncModal(isCloudConfigured() ? 'cloud' : 'transfer'));
       document.getElementById('closeSyncModalBtn').addEventListener('click', closeSyncModal);
 
-      document.getElementById('syncTabGistBtn').addEventListener('click', () => switchSyncTab('gist'));
-      document.getElementById('syncTabFirebaseBtn').addEventListener('click', () => switchSyncTab('firebase'));
+      document.getElementById('syncTabTransferBtn').addEventListener('click', () => switchSyncTab('transfer'));
+      document.getElementById('syncTabCloudBtn').addEventListener('click', () => switchSyncTab('cloud'));
+      document.getElementById('syncTabBackupBtn').addEventListener('click', () => switchSyncTab('backup'));
+
+      document.getElementById('cloudProviderGistBtn').addEventListener('click', () => switchCloudProviderTab('gist'));
+      document.getElementById('cloudProviderFirebaseBtn').addEventListener('click', () => switchCloudProviderTab('firebase'));
+
+      document.getElementById('copyTransferLinkBtn').addEventListener('click', () => {
+        copyTextToClipboard(buildTransferUrl(), 'Transfer Link copied! Open it on your other device.');
+      });
+
+      document.getElementById('modalExportCsvBtn').addEventListener('click', exportToCSV);
+      document.getElementById('modalExportJsonBtn').addEventListener('click', exportToJSON);
+      document.getElementById('modalImportFileBtn').addEventListener('click', () => {
+        closeSyncModal();
+        fileInput.value = '';
+        fileInput.click();
+      });
 
       document.getElementById('saveSyncConfigBtn').addEventListener('click', async () => {
-        if (activeSyncTab === 'gist') {
+        if (activeCloudProviderTab === 'gist') {
           const token = document.getElementById('githubTokenInput').value.trim();
           const gistId = document.getElementById('githubGistIdInput').value.trim();
           if (!token) {
@@ -2768,17 +3184,17 @@
           modal.classList.remove('flex');
         });
       });
-
-      // Reset to Default 7 Projects
-      document.getElementById('resetDefaultBtn').addEventListener('click', () => {
+      // Clear Workspace
+      document.getElementById('clearWorkspaceBtn').addEventListener('click', () => {
         openConfirm(
-          'Reset to Default Projects',
-          'Restore your original 7 projects (Voces Mundi, Cueball, Starfruit, Trident, Rudder, Chameleon, Espresso)?',
+          'Clear Workspace',
+          'Remove all projects from this browser workspace? Make sure you have exported a CSV or JSON backup first.',
           () => {
-            state.projects = JSON.parse(JSON.stringify(DEFAULT_PROJECTS));
+            state.projects = [];
+            state.isDemoMode = false;
             saveState(true);
             renderAll();
-            showToast('Restored default 7 projects', 'info');
+            showToast('Workspace cleared', 'info');
           }
         );
       });
